@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { format } from "date-fns";
 import { PaperAirplaneIcon } from "@heroicons/react/24/solid";
+import { flushSync } from "react-dom";
+import Link from "next/link";
 
 interface Message {
   id: string;
@@ -23,19 +25,10 @@ const DUMMY_MESSAGES: Message[] = Array.from({ length: 50 }).map((_, i) => ({
 
 export default function ChatC() {
   const [messages, setMessages] = useState<Message[]>(DUMMY_MESSAGES);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
   const [inputValue, setInputValue] = useState("");
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = (e: React.SubmitEvent) => {
     e.preventDefault();
     if (!inputValue.trim()) return;
 
@@ -46,30 +39,23 @@ export default function ChatC() {
       timestamp: Date.now(),
     };
 
-    setMessages([newMessage, ...messages]); // Add to beginning because we reversed mapping logic
-    setInputValue("");
+    flushSync(() => {
+      setMessages([newMessage, ...messages]);
+      setInputValue("");
+    });
+    chatContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
-    <div className="flex flex-col h-screen bg-[#EFEAE2]">
-      {/* Header */}
-      <header className="flex items-center px-4 py-3 bg-[#f0f2f5] shadow-sm z-10 sticky top-0">
-        <div className="w-10 h-10 bg-gray-300 rounded-full mr-3 flex-shrink-0 flex items-center justify-center overflow-hidden">
-          <span className="text-gray-600 font-semibold">User</span>
-        </div>
-        <div className="flex-1">
-          <h1 className="text-lg font-semibold text-gray-800 leading-tight">
-            Chat Group
-          </h1>
-          <p className="text-sm text-gray-500">Online</p>
-        </div>
+    <div className="flex flex-col h-dvh bg-[#EFEAE2]">
+      <header className="py-2 bg-red-600">
+        <Link href={"/test"}>Test</Link>
       </header>
-
-      {/* Chat Messages Area */}
-      {/* CRITICAL: flex-col-reverse for zero-flicker bottom scroll */}
-      <main className="flex-1 overflow-y-auto px-4 py-4 flex flex-col-reverse">
-        {/* We reverse the array so the newest messages appear at the DOM top (visually bottom due to col-reverse) */}
-        <div className="flex flex-col gap-2 w-full max-w-4xl mx-auto">
+      <main
+        className="flex-1 overflow-y-auto px-4 py-4 flex flex-col-reverse"
+        ref={chatContainerRef}
+      >
+        <div className="flex flex-col gap-2 w-full">
           {messages
             .slice()
             .reverse()
@@ -94,7 +80,6 @@ export default function ChatC() {
                       ${!showTail && !isMe ? "rounded-tl-lg mt-0.5" : ""}
                     `}
                   >
-                    {/* Optional tail shape */}
                     {showTail && (
                       <div
                         className={`absolute top-0 w-3 h-3 ${
@@ -115,7 +100,6 @@ export default function ChatC() {
         </div>
       </main>
 
-      {/* Input Area */}
       <footer className="bg-[#f0f2f5] p-3 flex-shrink-0">
         <form
           onSubmit={handleSendMessage}
